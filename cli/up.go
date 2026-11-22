@@ -61,6 +61,7 @@ var upCmd = &cobra.Command{
 			MaxTryCount: maxTryCount,
 			MaxDelaySec: maxDelaySec,
 			Concurrency: workers,
+			CSVEncoding: csvEncoding,
 		}
 		sem := make(chan struct{}, workers)
 		core.FindUser(sem, &opt)

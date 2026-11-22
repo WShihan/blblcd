@@ -45,6 +45,7 @@ var videoCmd = &cobra.Command{
 				MaxTryCount: maxTryCount,
 				MaxDelaySec: maxDelaySec,
 				Concurrency: workers,
+				CSVEncoding: csvEncoding,
 			}
 
 			sem <- struct{}{}

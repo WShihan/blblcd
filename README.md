@@ -30,7 +30,7 @@ blblcd（Bilibili Comment Dowloader），一款基于 [bilibili-API-collect](htt
 - 若爬取结果数量不对只有十几条评论和网页上看到的数量不一致，那么很大概率是cookie失效导致。
 - 评论的 IP 属地（location）需要有效的登录 cookie 才会返回；B站仅对 2022-07-25 之后发布的评论提供该字段。若日志提示「cookie 未登录」或大量评论缺少 location，请更新 cookie。
 - 已存在的 CSV 不会自动更新旧行的 location；修复 cookie 后如需补齐，请删除对应 CSV 或换一个输出目录重新爬取。
-- 爬取结果的csv文件编码为utf-8，使用诸如Microsoft Office之类的办公软件打开会显示乱码，建议用记事本或者代码编辑器打开。
+- CSV 默认输出 **UTF-8（带 BOM）**，Excel/WPS 可以直接正常显示中文；如需 GBK，使用 `--csv-encoding gbk`。GBK 是旧编码，无法表示 emoji、日文和部分生僻字，这些字符会被替换，一般不建议使用。
 - 目前以维护已有功能为主，该工具基本符合本人需求，暂不接受新增功能开发请求。当然如果你发现已有功能出现bug，欢迎提交issue，我将尽力去解决。
 
 
@@ -151,6 +151,18 @@ blblcd video BV1VJ4m1jk34K --cookie /path/to/cookiefile.text  --corder 2
 ```bash
 blblcd video BV1VJ4m1jk34K --corder 2 --output path/to/output
 ```
+
+#### CSV 编码（Excel 打开乱码）
+
+默认使用 **UTF-8 + BOM**，Excel/WPS 可直接打开，不会再把中文识别成乱码。
+
+如果确实需要 GBK：
+
+```bash
+blblcd video BV1VJ4m1jk34K --csv-encoding gbk
+```
+
+注意：GBK 无法表示 emoji、日文和部分生僻字，这些字符会被替换掉；除非目标软件只支持 GBK，否则建议保持默认的 UTF-8。
 
 #### up视频列表
 

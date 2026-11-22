@@ -2,12 +2,16 @@ package store
 
 import (
 	"blblcd/model"
+	"bytes"
 	"encoding/csv"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+
+	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
 // TestCMT2Record 测试评论转换为CSV记录
@@ -220,6 +224,7 @@ func TestSave2CSV(t *testing.T) {
 		comments    []model.Comment
 		output      string
 		downloadIMG bool
+		encoding    string
 		setup       func(string)
 		validate    func(string) bool
 	}{
@@ -275,7 +280,7 @@ func TestSave2CSV(t *testing.T) {
 				}
 
 				// 检查header
-				if records[0][0] != "bvid" {
+				if strings.TrimPrefix(records[0][0], "\ufeff") != "bvid" {
 					t.Logf("header不正确: %s", records[0][0])
 					return false
 				}
@@ -417,7 +422,7 @@ func TestSave2CSV(t *testing.T) {
 			var csvMutex sync.Mutex
 			var imageMutex sync.Mutex
 
-			Save2CSV(&csvMutex, &imageMutex, tt.basename, tt.comments, tt.output, tt.downloadIMG)
+			Save2CSV(&csvMutex, &imageMutex, tt.basename, tt.comments, tt.output, tt.downloadIMG, tt.encoding)
 
 			path := filepath.Join(tt.output, tt.basename+".csv")
 			if !tt.validate(path) {
@@ -455,7 +460,7 @@ func TestSave2CSVConcurrent(t *testing.T) {
 					Current_level: 5,
 				},
 			}
-			Save2CSV(&csvMutex, &imageMutex, basename, comments, tempDir, false)
+			Save2CSV(&csvMutex, &imageMutex, basename, comments, tempDir, false, "utf8")
 		}(i)
 	}
 	wg.Wait()
@@ -478,4 +483,64 @@ func TestSave2CSVConcurrent(t *testing.T) {
 	if len(records) != 6 {
 		t.Errorf("记录数不正确: got %d, want 6", len(records))
 	}
+}
+
+func TestSave2CSVEncodings(t *testing.T) {
+	comments := []model.Comment{
+		{
+			Bvid:          "BV1xxx",
+			Uname:         "测试用户",
+			Sex:           "男",
+			Content:       "中文评论😀",
+			Rpid:          111,
+			Oid:           222,
+			Mid:           333,
+			Ctime:         1609459200,
+			Like:          10,
+			Current_level: 5,
+			Location:      "北京",
+		},
+	}
+
+	t.Run("utf8 with BOM", func(t *testing.T) {
+		dir := t.TempDir()
+		var csvMutex, imageMutex sync.Mutex
+		Save2CSV(&csvMutex, &imageMutex, "utf8_test", comments, dir, false, "utf8")
+
+		data, err := os.ReadFile(filepath.Join(dir, "utf8_test.csv"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.HasPrefix(data, utf8BOM) {
+			t.Fatal("UTF-8 文件缺少 BOM")
+		}
+		if !bytes.Contains(data, []byte("中文评论😀")) {
+			t.Error("UTF-8 文件内容被破坏")
+		}
+	})
+
+	t.Run("gbk", func(t *testing.T) {
+		dir := t.TempDir()
+		var csvMutex, imageMutex sync.Mutex
+		Save2CSV(&csvMutex, &imageMutex, "gbk_test", comments, dir, false, "gbk")
+
+		data, err := os.ReadFile(filepath.Join(dir, "gbk_test.csv"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.HasPrefix(data, utf8BOM) {
+			t.Fatal("GBK 文件不应带 UTF-8 BOM")
+		}
+		decoded, err := simplifiedchinese.GBK.NewDecoder().Bytes(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(decoded)
+		if !strings.Contains(text, "测试用户") || !strings.Contains(text, "北京") {
+			t.Errorf("GBK 解码后中文内容不正确: %q", text)
+		}
+		if strings.Contains(text, "😀") {
+			t.Error("GBK 不应保留 emoji")
+		}
+	})
 }

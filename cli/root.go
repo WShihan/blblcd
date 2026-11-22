@@ -19,6 +19,7 @@ var (
 	imgDownload bool
 	maxTryCount int
 	maxDelaySec float64
+	csvEncoding string
 )
 
 var rootCmd = &cobra.Command{
@@ -38,6 +39,7 @@ func init() {
 	rootCmd.PersistentFlags().IntVarP(&maxTryCount, "max-try-count", "u", 3, "当爬取结果为空时请求最大尝试次数")
 	rootCmd.PersistentFlags().Float64VarP(&maxDelaySec, "max-delay", "d", 1, "每次请求前随机延迟的最大秒数，0 表示不延迟")
 	rootCmd.PersistentFlags().IntVarP(&corder, "corder", "v", 2, "爬取时评论排序方式，0：按热度，1：按热度+按时间，2：按时间，3：按热度")
+	rootCmd.PersistentFlags().StringVar(&csvEncoding, "csv-encoding", "utf8", "CSV 文件编码：utf8（默认，带 BOM，Excel 可直接打开）或 gbk（可能丢失 emoji/生僻字）")
 
 	rootCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
 		client.SetMaxConcurrency(workers)

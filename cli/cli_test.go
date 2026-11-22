@@ -465,6 +465,11 @@ func TestGlobalFlags(t *testing.T) {
 			args:    []string{"--help"},
 			wantOut: "max-delay",
 		},
+		{
+			name:    "csv-encoding参数",
+			args:    []string{"--help"},
+			wantOut: "csv-encoding",
+		},
 	}
 
 	for _, tt := range tests {

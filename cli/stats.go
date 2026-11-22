@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/text/encoding/simplifiedchinese"
+	"golang.org/x/text/transform"
 )
 
 var (
@@ -65,7 +67,7 @@ var statsCmd = &cobra.Command{
 			statMap := make(map[string]model.Stat)
 			totalComments := 0
 
-			comments, err := processCSVFile(p)
+			comments, err := processCSVFile(p, csvEncoding)
 			if err != nil {
 				fmt.Printf("警告：处理文件 %s 失败：%v\n", p, err)
 				continue
@@ -105,20 +107,28 @@ var statsCmd = &cobra.Command{
 }
 
 // processCSVFile 处理单个CSV文件
-func processCSVFile(filePath string) ([]model.Comment, error) {
+func processCSVFile(filePath string, csvEncoding string) ([]model.Comment, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
 
-	reader := csv.NewReader(file)
+	var input io.Reader = file
+	if store.NormalizeCSVEncoding(csvEncoding) == store.CSVEncodingGBK {
+		input = transform.NewReader(file, simplifiedchinese.GBK.NewDecoder())
+	}
+
+	reader := csv.NewReader(input)
 	reader.LazyQuotes = true
 
 	// 读取表头
 	headers, err := reader.Read()
 	if err != nil {
 		return nil, err
+	}
+	if len(headers) > 0 {
+		headers[0] = strings.TrimPrefix(headers[0], "\ufeff")
 	}
 
 	// 创建字段索引映射

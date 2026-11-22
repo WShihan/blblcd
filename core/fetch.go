@@ -357,7 +357,7 @@ func FindComment(avid int64, opt *model.Option) {
 		csvWaitGroup.Add(1)
 		go func(cmts []model.Comment) {
 			defer csvWaitGroup.Done()
-			store.Save2CSV(&csvMutex, &imageMutex, filename, cmts, savePath, opt.ImgDownload)
+			store.Save2CSV(&csvMutex, &imageMutex, filename, cmts, savePath, opt.ImgDownload, opt.CSVEncoding)
 		}(cmtCollection)
 
 		if downloadedCount >= totalCount {

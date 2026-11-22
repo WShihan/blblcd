@@ -62,6 +62,7 @@ var latestCmd = &cobra.Command{
 			MaxTryCount: maxTryCount,
 			MaxDelaySec: maxDelaySec,
 			Concurrency: workers,
+			CSVEncoding: csvEncoding,
 		}
 
 		core.FindComment(core.Bvid2Avid(bvid), &opt)
